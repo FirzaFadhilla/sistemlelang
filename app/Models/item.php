@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Item extends Model
 {
     protected $fillable = [
-    'kategori_id','name', 'image', 'description', 'starting_price', 'auction_end'
+    'kategori_id','user_id','name', 'image', 'description', 'starting_price', 'auction_end'
 ];
 
     public function bids()

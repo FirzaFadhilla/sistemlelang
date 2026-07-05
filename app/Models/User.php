@@ -47,6 +47,7 @@ class User extends Authenticatable
         'password',
         'hp',
         'foto',
+        'saldo',
     ];
     /**
      * The attributes that should be hidden for serialization.

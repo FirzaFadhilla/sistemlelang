@@ -58,6 +58,13 @@ Route::post('/titip-lelang', [TitipLelangController::class, 'store'])->name('tit
 
 Route::get('/customer/titip-lelang', [App\Http\Controllers\CustomerDashboardController::class, 'titipLelang'])->name('customer.titip.index');
     Route::get('/customer/lelang-diikuti', [App\Http\Controllers\CustomerDashboardController::class, 'lelangDiikuti'])->name('customer.bid.index');
+
+    // ================= ROUTE DOMPET CUSTOMER =================
+// Bungkus dengan middleware 'auth' agar aman
+Route::middleware(['auth'])->group(function () {
+    Route::get('/dompet', [App\Http\Controllers\DompetController::class, 'index'])->name('customer.dompet.index');
+    Route::post('/dompet/tarik', [App\Http\Controllers\DompetController::class, 'tarikDana'])->name('customer.dompet.tarik');
+});
 });
 
 Route::post('/titip/kirim-resi/{id}', [App\Http\Controllers\TitipLelangController::class, 'kirimResi'])->name('customer.titip.kirim_resi');
@@ -103,6 +110,7 @@ Route::post('/admin/titip-lelang/{id}/tolak', [App\Http\Controllers\TitipLelangC
 Route::post('/admin/titip/approve-dokumen/{id}', [App\Http\Controllers\TitipLelangController::class, 'approveDokumen'])->name('backend.titip.approve_dokumen');
 Route::post('/admin/titip/approve-final/{id}', [App\Http\Controllers\TitipLelangController::class, 'approveFinal'])->name('backend.titip.approve_final');
 Route::post('/admin/titip/reject/{id}', [App\Http\Controllers\TitipLelangController::class, 'reject'])->name('backend.titip.reject');
+
 
 // Route RajaOngkir
 // Route::get('/rajaongkir/provinces', [App\Http\Controllers\RajaOngkirController::class, 'getProvinces']);

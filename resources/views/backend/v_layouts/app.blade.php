@@ -152,6 +152,13 @@
         </li>
       @endif
 
+      <li class="menu-item {{ request()->routeIs('customer.dompet.index') ? 'active' : '' }}">
+    <a href="{{ route('customer.dompet.index') }}" class="menu-link">
+        <i class="menu-icon tf-icons bx bx-wallet text-success"></i>
+        <div>Dompet Saya</div>
+    </a>
+</li>
+
     </ul>
   </li>
 </ul>

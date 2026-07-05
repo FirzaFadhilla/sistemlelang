@@ -126,6 +126,7 @@ class TitipLelangController extends Controller
 
         // B. PINDAHKAN KE TABEL BARANG LELANG UTAMA AGAR LIVE!
         Item::create([
+            'user_id'        => $titip->user_id,
             'kategori_id'    => $titip->kategori_id,
             'name'           => $titip->nama_barang,
             'description'    => "Barang Titipan dari: " . $titip->user->nama . "\n\n" . $titip->deskripsi,

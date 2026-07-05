@@ -23,36 +23,72 @@ class TransactionController extends Controller
         if ($request->hasFile('bukti_transfer')) {
             $file = $request->file('bukti_transfer');
             $filename = time() . '_' . $file->getClientOriginalName();
-            
-            // Simpan ke storage/app/public/bukti_transfer
-            $file->storeAs('public/bukti_transfer', $filename); 
-            
-            // Update database dengan status 'waiting_approval' (Menunggu ACC Admin)
-            // Contoh di dalam fungsi pelunasan/upload bukti:
-$transaction->update([
-    'nama_penerima' => $request->nama_penerima,
-    'no_hp'         => $request->no_hp,          // <--- Simpan No HP
-    'alamat'        => $request->alamat,
-    'nama_kurir'    => $request->nama_kurir,     // <--- Simpan Nama Kurir Dummy
-    'status'        => 'waiting_approval'
-]);
-        }
 
+            // Simpan ke folder public/bukti_transfer
+            $file->storeAs('public/bukti_transfer', $filename);
+
+            // Update database termasuk nama filenya
+            $transaction->update([
+                'nama_penerima'  => $request->nama_penerima,
+                'no_hp'          => $request->no_hp,
+                'alamat'         => $request->alamat,
+                'nama_kurir'     => $request->nama_kurir,
+                'bukti_transfer' => $filename, // <--- TAMBAHKAN BARIS INI (Wajib pakai Koma)
+                'status'         => 'waiting_approval'
+            ]);
+        }
         return back()->with('success', 'Bukti pembayaran dan data pengiriman berhasil dikirim! Menunggu ACC dari Admin.');
     }
 
     // 2. ACC Pembayaran & Konfirmasi Pengiriman (Admin)
     public function approvePayment($id)
     {
-        // Cari data transaksi berdasarkan ID
-        $transaction = Transaction::findOrFail($id);
-        
-        // Ubah status menjadi 'completed' (Lunas & Barang Dikirim)
-        $transaction->update([
-            'status' => 'completed'
-        ]);
+        // 1. Cari data transaksi dan ubah status jadi lunas
+        $transaction = \App\Models\Transaction::findOrFail($id);
+        $transaction->update(['status' => 'completed']);
 
-        return back()->with('success', 'Pembayaran berhasil di-ACC! Barang resmi dinyatakan siap dikirim.');
+        // ========================================================
+        // LOGIKA SUNTIK DANA (BARANG TITIPAN VS BARANG ADMIN)
+        // ========================================================
+        
+        $item = \App\Models\Item::find($transaction->item_id); 
+        $admin = auth()->user(); // Ambil data admin yang sedang login
+
+        if ($item) {
+            // SKENARIO A: BARANG TITIPAN CUSTOMER
+            if ($item->user_id != null) {
+                $pemilikBarang = \App\Models\User::find($item->user_id);
+                
+                if ($pemilikBarang) {
+                    $persentaseAdmin = 10; 
+                    $potonganAdmin = $transaction->total_price * ($persentaseAdmin / 100);
+                    $danaBersihDiterima = $transaction->total_price - $potonganAdmin;
+                    
+                    // 1. Suntik bersih ke dompet Customer
+                    $pemilikBarang->update([
+                        'saldo' => $pemilikBarang->saldo + $danaBersihDiterima 
+                    ]);
+
+                    // 2. Suntik Admin Fee ke dompet Admin
+                    if ($admin) {
+                        $admin->update([
+                            'saldo' => $admin->saldo + $potonganAdmin
+                        ]);
+                    }
+                }
+            } 
+            // SKENARIO B: BARANG MILIK ADMIN SENDIRI
+            else {
+                // 100% uang masuk ke dompet Admin
+                if ($admin) {
+                    $admin->update([
+                        'saldo' => $admin->saldo + $transaction->total_price
+                    ]);
+                }
+            }
+        }
+
+        return back()->with('success', 'Pembayaran di-ACC! Saldo telah disalurkan dengan tepat.');
     }
 
     // Menampilkan halaman Verifikasi Pembayaran di Admin

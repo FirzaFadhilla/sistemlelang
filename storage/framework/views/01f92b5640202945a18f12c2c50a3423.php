@@ -152,6 +152,13 @@
         </li>
       <?php endif; ?>
 
+      <li class="menu-item <?php echo e(request()->routeIs('customer.dompet.index') ? 'active' : ''); ?>">
+    <a href="<?php echo e(route('customer.dompet.index')); ?>" class="menu-link">
+        <i class="menu-icon tf-icons bx bx-wallet text-success"></i>
+        <div>Dompet Saya</div>
+    </a>
+</li>
+
     </ul>
   </li>
 </ul>
